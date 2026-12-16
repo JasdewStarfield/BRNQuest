@@ -3,6 +3,7 @@ plugins {
     id 'maven-publish'
     id 'idea'
     id 'net.neoforged.moddev' version '2.0.121'
+    id 'com.gradleup.shadow' version '8.3.6' apply false
 }
 
 // A second validation build can coexist with a running development client holding the default artifacts.
@@ -338,18 +339,24 @@ configurations {
     // ModDevGradle does not create this convention here; keep local optional mods out of published metadata.
     localRuntime
     runtimeClasspath.extendsFrom(localRuntime)
+    // Only this isolated input may be relocated. Never shade the game's runtime classpath.
+    commonmarkCore { canBeConsumed = false; transitive = false }
+}
+
+// Compile and run against the same private packages that ship in the production mod.
+def privateMarkdown = tasks.register('privateMarkdown', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    archiveClassifier = 'private-markdown'
+    destinationDirectory = layout.buildDirectory.dir('private-libs')
+    from({ zipTree(project.configurations.commonmarkCore.singleFile) }) {
+        include 'org/commonmark/**'
+    }
+    relocate 'org.commonmark', 'yourscraft.jasdewstarfield.brnquest.internal.commonmark'
 }
 
 dependencies {
-    // markdown_v1 uses only CommonMark core; Jar-in-Jar keeps dedicated servers self-contained.
-    jarJar(implementation('org.commonmark:commonmark:0.30.0') { transitive = false }) {
-        version {
-            strictly '[0.30.0]'
-            prefer '0.30.0'
-        }
-    }
-    // Minecraft 1.21.1 runs do not automatically expose ordinary embedded Java libraries.
-    additionalRuntimeClasspath('org.commonmark:commonmark:0.30.0') { transitive = false }
+    commonmarkCore 'org.commonmark:commonmark:0.30.0'
+    implementation files(privateMarkdown)
+    additionalRuntimeClasspath files(privateMarkdown)
     // Exact audited optional API baseline; never bundle OPAC or load it in ordinary core tests.
     compileOnly("maven.modrinth:open-parties-and-claims:AzM8UF04") { transitive = false }
     if (includeOpac) {
@@ -482,6 +489,10 @@ tasks.named('runKubeJsReloadSmokeServer').configure {
 
 // The shipping artifact retains the established single-JAR installation and loader identity.
 tasks.named('jar').configure {
+    // Keep the mod's own manifest, service descriptors and bundled BSD notice.
+    from(privateMarkdown.map { zipTree(it.archiveFile.get().asFile) }) {
+        include 'yourscraft/jasdewstarfield/brnquest/internal/commonmark/**'
+    }
     from sourceSets.builtin.output
     from sourceSets.integration.output
     duplicatesStrategy = DuplicatesStrategy.FAIL

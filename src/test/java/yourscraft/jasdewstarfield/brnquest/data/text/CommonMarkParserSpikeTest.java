@@ -1,17 +1,17 @@
 package yourscraft.jasdewstarfield.brnquest.data.text;
 
-import org.commonmark.node.BlockQuote;
-import org.commonmark.node.BulletList;
-import org.commonmark.node.FencedCodeBlock;
-import org.commonmark.node.Heading;
-import org.commonmark.node.HtmlBlock;
-import org.commonmark.node.ListBlock;
-import org.commonmark.node.Node;
-import org.commonmark.node.OrderedList;
-import org.commonmark.node.SourceSpan;
-import org.commonmark.node.ThematicBreak;
-import org.commonmark.parser.IncludeSourceSpans;
-import org.commonmark.parser.Parser;
+import yourscraft.jasdewstarfield.brnquest.internal.commonmark.node.BlockQuote;
+import yourscraft.jasdewstarfield.brnquest.internal.commonmark.node.BulletList;
+import yourscraft.jasdewstarfield.brnquest.internal.commonmark.node.FencedCodeBlock;
+import yourscraft.jasdewstarfield.brnquest.internal.commonmark.node.Heading;
+import yourscraft.jasdewstarfield.brnquest.internal.commonmark.node.HtmlBlock;
+import yourscraft.jasdewstarfield.brnquest.internal.commonmark.node.ListBlock;
+import yourscraft.jasdewstarfield.brnquest.internal.commonmark.node.Node;
+import yourscraft.jasdewstarfield.brnquest.internal.commonmark.node.OrderedList;
+import yourscraft.jasdewstarfield.brnquest.internal.commonmark.node.SourceSpan;
+import yourscraft.jasdewstarfield.brnquest.internal.commonmark.node.ThematicBreak;
+import yourscraft.jasdewstarfield.brnquest.internal.commonmark.parser.IncludeSourceSpans;
+import yourscraft.jasdewstarfield.brnquest.internal.commonmark.parser.Parser;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;

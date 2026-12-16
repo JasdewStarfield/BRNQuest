@@ -35,6 +35,20 @@ tasks.register('verifyProductionArchive') {
     doLast {
         new java.util.zip.ZipFile(tasks.named('jar').get().archiveFile.get().asFile).withCloseable { archive ->
             def names = archive.entries().collect { it.name }
+            // The runtime must never negotiate a shared CommonMark version with another mod.
+            def metadata = archive.getEntry('META-INF/jarjar/metadata.json')
+            if (names.any { it.startsWith('org/commonmark/') || it.startsWith('META-INF/jarjar/commonmark-') } ||
+                    (metadata && archive.getInputStream(metadata).getText('UTF-8').contains('org.commonmark'))) {
+                throw new GradleException('Found a shared CommonMark dependency in the production archive')
+            }
+            // The adapter and every private parser class must link to the relocated namespace.
+            def base = 'yourscraft/jasdewstarfield/brnquest/'
+            names.findAll { it.endsWith('.class') && (it.startsWith(base + 'internal/commonmark/') ||
+                    it.startsWith(base + 'data/text/MarkdownParserAdapter')) }.each { name ->
+                if (archive.getInputStream(archive.getEntry(name)).getText('ISO-8859-1').contains('org/commonmark/')) {
+                    throw new GradleException("Unrelocated CommonMark reference in ${name}")
+                }
+            }
             def forbidden = names.findAll { it.contains('GameTests') || it.contains('/gametest/') ||
                     it.contains('/moduletest/') || it.contains('/opactest/') || it.contains('brnquestexample/') ||
                     it.startsWith('data/brnquest/structure/') || it.startsWith('fixtures/') ||
@@ -42,6 +56,7 @@ tasks.register('verifyProductionArchive') {
             if (!forbidden.empty) throw new GradleException("Test/private content in production archive: ${forbidden}")
             ['META-INF/neoforge.mods.toml', 'META-INF/THIRD_PARTY_NOTICES.md',
              'META-INF/licenses/commonmark.txt',
+             'yourscraft/jasdewstarfield/brnquest/internal/commonmark/parser/Parser.class',
              'META-INF/services/yourscraft.jasdewstarfield.brnquest.platform.RuntimeModule',
              'META-INF/services/yourscraft.jasdewstarfield.brnquest.client.ClientModule',
              'META-INF/services/yourscraft.jasdewstarfield.brnquest.compat.ftb.FtbImportBackend',

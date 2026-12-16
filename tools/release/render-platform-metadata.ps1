@@ -51,8 +51,6 @@ $values = @{
     minecraft_version = $targetTemplate.minecraft_version
     loader            = $targetTemplate.curseforge_loader
 }
-$releaseName = Expand-BrnquestMetadataText -Text $template.release.name -Values $values
-$versionNumber = Expand-BrnquestMetadataText -Text $template.release.version_number -Values $values
 $jarName = Expand-BrnquestMetadataText -Text $targetTemplate.jar_name -Values $values
 $releaseNotes = Get-BrnquestReleaseNotes -ProjectRoot $ProjectRoot -Version $Version
 $repositoryUrl = $template.project.repository_url.TrimEnd('/')
@@ -65,14 +63,6 @@ $releaseNotes += @"
 Full changelogs: [English]($repositoryUrl/blob/$changelogBranch/CHANGELOG.md) | [$cnChangelogLabel]($repositoryUrl/blob/$changelogBranch/CHANGELOG_zh.md)
 "@
 
-$modrinthDependencies = @($template.modrinth.dependencies | ForEach-Object {
-    [ordered]@{
-        version_id      = $null
-        project_id      = $_.project_id
-        file_name       = $null
-        dependency_type = $_.dependency_type
-    }
-})
 $curseForgeRelations = @($template.curseforge.relations.projects | ForEach-Object {
     [ordered]@{
         slug      = $_.slug
@@ -90,20 +80,6 @@ $metadata = [ordered]@{
     schema_version = $template.schema_version
     target = $Target
     jar_name = $jarName
-    modrinth = [ordered]@{
-        name           = $releaseName
-        version_number = $versionNumber
-        changelog      = $releaseNotes
-        dependencies   = $modrinthDependencies
-        game_versions  = @($targetTemplate.minecraft_version)
-        version_type   = $ReleaseType
-        loaders        = @($targetTemplate.modrinth_loader)
-        featured       = [bool]$template.modrinth.featured
-        status         = $template.modrinth.status
-        file_parts     = @('file')
-        primary_file   = 'file'
-        environment    = $template.modrinth.environment
-    }
     curseforge = [ordered]@{
         changelog                 = $releaseNotes
         changelogType             = $template.curseforge.changelog_type

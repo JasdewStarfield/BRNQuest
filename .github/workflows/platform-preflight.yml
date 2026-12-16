@@ -17,13 +17,11 @@ jobs:
       - name: Check project and credential access without uploading
         shell: pwsh
         env:
-          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID || 'k2cwPRGW' }}
           CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID || '1714617' }}
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: |
-          ./tools/release/test-platform-access.ps1 -ModrinthProjectId $env:MODRINTH_PROJECT_ID -CurseForgeProjectId $env:CURSEFORGE_PROJECT_ID
+          ./tools/release/test-platform-access.ps1 -CurseForgeProjectId $env:CURSEFORGE_PROJECT_ID
       # The report contains only credential-presence flags and whitelisted public metadata.
       - name: Save sanitized preflight report
         if: always()

@@ -8,24 +8,9 @@
   "targets": {
     "neoforge_1_21_1": {
       "minecraft_version": "1.21.1",
-      "modrinth_loader": "neoforge",
       "curseforge_loader": "NeoForge",
       "jar_name": "brnquest-mc{minecraft_version}-{version}.jar"
     }
-  },
-  "release": {
-    "name": "BRNQuest {version}",
-    "version_number": "mc{minecraft_version}-{version}"
-  },
-  "modrinth": {
-    "featured": false,
-    "status": "listed",
-    "environment": "client_and_server",
-    "dependencies": [
-      { "project_id": "gF3BGWvG", "dependency_type": "optional" },
-      { "project_id": "u6dRKJwZ", "dependency_type": "optional" },
-      { "project_id": "umyGl7zF", "dependency_type": "optional" }
-    ]
   },
   "curseforge": {
     "display_name": "BRNQuest {version} - {minecraft_version} {loader}",

@@ -18,11 +18,6 @@ on:
         required: true
         default: false
         type: boolean
-      publish_modrinth:
-        description: Upload the jar to Modrinth
-        required: true
-        default: true
-        type: boolean
       publish_curseforge:
         description: Upload the jar to CurseForge
         required: true
@@ -41,7 +36,6 @@ env:
   RELEASE_VERSION: ${{ inputs.version }}
   RELEASE_TYPE: ${{ inputs.release_type }}
   # Project IDs are public; repository variables remain available as explicit overrides.
-  MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID || 'k2cwPRGW' }}
   CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID || '1714617' }}
 
 jobs:
@@ -59,10 +53,8 @@ jobs:
       - name: Check release inputs and selected platforms
         shell: pwsh
         env:
-          PUBLISH_MODRINTH: ${{ inputs.publish_modrinth }}
           PUBLISH_CURSEFORGE: ${{ inputs.publish_curseforge }}
           RELEASE_DRAFT: ${{ inputs.draft }}
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
         run: |
           if ($env:GITHUB_REF -ne 'refs/heads/mc/1.21.1-neoforge') {
@@ -76,9 +68,6 @@ jobs:
           }
           # Fail before publishing to GitHub if a requested third-party destination is unconfigured.
           if ($env:RELEASE_DRAFT -ne 'true') {
-            if ($env:PUBLISH_MODRINTH -eq 'true' -and (-not $env:MODRINTH_PROJECT_ID -or $env:MODRINTH_PROJECT_ID -like 'REPLACE_*' -or -not $env:MODRINTH_TOKEN)) {
-              throw 'Set MODRINTH_TOKEN secret; MODRINTH_PROJECT_ID defaults to k2cwPRGW.'
-            }
             if ($env:PUBLISH_CURSEFORGE -eq 'true' -and ($env:CURSEFORGE_PROJECT_ID -notmatch '^\d+$' -or -not $env:CURSEFORGE_TOKEN)) {
               throw 'Set CURSEFORGE_TOKEN upload secret; CURSEFORGE_PROJECT_ID defaults to 1714617.'
             }
@@ -143,26 +132,6 @@ jobs:
           RELEASE_DRAFT: ${{ inputs.draft }}
         run: |
           ./tools/release/publish-github.ps1 -Repository $env:GITHUB_REPOSITORY -Version $env:RELEASE_VERSION -Commit $env:GITHUB_SHA -JarPath "./dist/libs/brnquest-mc1.21.1-$($env:RELEASE_VERSION).jar" -NotesPath ./dist/release-metadata/release-notes.md -ReleaseType $env:RELEASE_TYPE -Draft:($env:RELEASE_DRAFT -eq 'true') -Confirm:$false
-
-  modrinth:
-    name: Publish Modrinth
-    if: ${{ inputs.publish_modrinth && !inputs.draft }}
-    needs: github_release
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-bundle
-          path: dist
-      - name: Upload to Modrinth
-        shell: pwsh
-        env:
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: |
-          ./tools/release/publish-modrinth.ps1 -ProjectId $env:MODRINTH_PROJECT_ID -Token $env:MODRINTH_TOKEN -JarPath "./dist/libs/brnquest-mc1.21.1-$($env:RELEASE_VERSION).jar" -MetadataPath ./dist/release-metadata/neoforge_1_21_1.json -Confirm:$false
 
   curseforge:
     name: Publish CurseForge

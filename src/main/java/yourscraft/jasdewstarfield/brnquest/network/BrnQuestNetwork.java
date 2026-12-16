@@ -368,7 +368,23 @@ public final class BrnQuestNetwork {
         }
         return submitted;
     }
-    static List<String> split(String value, int characters) { List<String> result = new ArrayList<>(); for (int i = 0; i < value.length(); i += characters) result.add(value.substring(i, Math.min(value.length(), i + characters))); return result; }
+
+    /** Each book or draft chunk is encoded separately, so a UTF-16 pair must travel together. */
+    static List<String> split(String value, int characters) {
+        if (characters < 2) throw new IllegalArgumentException("Chunk limit must fit a surrogate pair");
+        List<String> result = new ArrayList<>();
+        for (int start = 0; start < value.length(); ) {
+            int end = start + Math.min(characters, value.length() - start);
+            if (end < value.length() && Character.isSurrogatePair(value.charAt(end - 1), value.charAt(end))) {
+                end--;
+            }
+            result.add(value.substring(start, end));
+            // Resume at the actual cut so a shifted boundary never skips the high surrogate.
+            start = end;
+        }
+        return result;
+    }
+
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> payloadType(String path) { return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(BRNQuest.MOD_ID, path)); }
     private static <T extends CustomPacketPayload> void registerClient(PayloadRegistrar registrar, CustomPacketPayload.Type<T> type, StreamCodec<? super ByteBuf, T> codec, net.neoforged.neoforge.network.handling.IPayloadHandler<T> handler) {
         if (FMLEnvironment.dist == Dist.CLIENT) registrar.playToClient(type, codec, handler); else registrar.playToClient(type, codec, (p, c) -> {});

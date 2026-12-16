@@ -8,6 +8,40 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BrnQuestNetworkTest {
     @Test
+    void bookAndDraftPreserveSupplementaryCharactersAcrossUtf8Packets() {
+        int limit = BrnQuestNetwork.BOOK_CHUNK_CHARACTERS;
+        // The first split moves back one unit. Place a rare Han character across the new second boundary.
+        for (String original : java.util.List.of("x".repeat(limit - 2) + "😀", "x".repeat(limit) + "𠀀",
+                "x".repeat(limit - 1) + "😀" + "中".repeat(limit - 3) + "𠀀😀".repeat(limit))) {
+            var chunks = BrnQuestNetwork.split(original, limit);
+            var book = new StringBuilder();
+            var draft = new StringBuilder();
+            for (int i = 0; i < chunks.size(); i++) {
+                String part = chunks.get(i);
+                assertTrue(!part.isEmpty() && part.length() <= limit);
+                // A plain String.join would hide surrogate damage caused by per-packet UTF-8 encoding.
+                var buffer = Unpooled.buffer();
+                try {
+                    var live = new BrnQuestNetwork.BookChunkPayload("revision", i, part);
+                    BrnQuestNetwork.BookChunkPayload.CODEC.encode(buffer, live);
+                    var received = BrnQuestNetwork.BookChunkPayload.CODEC.decode(buffer);
+                    assertEquals(live, received);
+                    book.append(received.data());
+                    var edit = new AuthoringNetwork.DraftChunkPayload("session", "revision", i, part);
+                    AuthoringNetwork.DraftChunkPayload.CODEC.encode(buffer, edit);
+                    var decoded = AuthoringNetwork.DraftChunkPayload.CODEC.decode(buffer);
+                    assertEquals(edit, decoded);
+                    draft.append(decoded.data());
+                } finally {
+                    buffer.release();
+                }
+            }
+            assertEquals(original, book.toString());
+            assertEquals(original, draft.toString());
+        }
+    }
+
+    @Test
     void bookChunksStayBelowMinecraftStringCodecLimit() {
         String original = "x".repeat(BrnQuestNetwork.BOOK_CHUNK_CHARACTERS * 2 + 17);
 

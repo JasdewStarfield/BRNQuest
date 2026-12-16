@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-16
+
+### Fixed
+
+- BRNQuest now bundles CommonMark in a private package so other mods can require a different version. Markdown syntax is unchanged.
+- Quest books and editor drafts now preserve emoji and supplementary Chinese characters that cross network packet boundaries.
+
 ## [1.2.0] - 2026-11-06
 
 Changes since the 1.1.0 release.
